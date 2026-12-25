@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111827">
+<title>Puzzle Master</title>
+<style>
+:root{--bg:#101827;--panel:#1d2a40;--tile:#334766;--accent:#7cdbb5;--gold:#ffd166;--text:#f4f7fb;--muted:#aab7ca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#263b59,#101827 58%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;display:flex;justify-content:center}
+.app{width:min(100%,520px);padding:20px 16px 28px}.top{display:flex;justify-content:space-between;align-items:center}.logo{font-weight:900;font-size:25px;letter-spacing:.3px}.logo span{color:var(--accent)}.pill{background:#26364e;border:1px solid #405574;padding:8px 12px;border-radius:99px;font-size:13px;color:var(--muted)}
+h1{font-size:28px;margin:24px 0 5px}.sub{color:var(--muted);margin:0 0 18px;font-size:14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}.stat{background:var(--panel);border:1px solid #31435e;border-radius:14px;padding:11px;text-align:center}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{font-size:20px}
+.board-wrap{background:#1a2940;border:1px solid #405574;border-radius:20px;padding:12px;box-shadow:0 16px 40px #0005}.board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;touch-action:manipulation}.tile{aspect-ratio:1;border:0;border-radius:13px;background:linear-gradient(145deg,#415a7d,#2b3d58);color:white;font-size:clamp(21px,7vw,34px);font-weight:800;box-shadow:inset 0 1px #ffffff20,0 4px 0 #17253a;cursor:pointer;transition:transform .08s,background .15s}.tile:active{transform:translateY(2px)}.tile.empty{background:#142238;box-shadow:inset 0 0 0 2px #2c405e;cursor:default}.tile.correct{color:var(--accent)}.controls{display:flex;gap:10px;margin-top:14px}.btn{flex:1;border:0;border-radius:13px;padding:13px 10px;font-size:15px;font-weight:800;background:var(--accent);color:#102238;cursor:pointer}.btn.secondary{background:#2a3b55;color:var(--text);border:1px solid #465c7b}.hint{color:var(--muted);font-size:12px;text-align:center;margin:12px 0 0}.message{min-height:26px;text-align:center;color:var(--gold);font-weight:700;margin-top:12px}.ad{margin-top:20px;border:1px dashed #52647e;border-radius:12px;padding:12px;text-align:center;color:#8292a9;font-size:11px;letter-spacing:.5px}.overlay{position:fixed;inset:0;background:#07101dcc;display:none;align-items:center;justify-content:center;padding:24px}.modal{width:min(100%,360px);background:#1d2a40;border:1px solid #52647e;border-radius:20px;padding:24px;text-align:center}.modal h2{font-size:28px;margin:0 0 8px}.modal p{color:var(--muted)}.modal .btn{width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div class="logo">PUZZLE <span>MASTER</span></div><div class="pill">🧩 Brain Challenge</div></div>
+  <h1>Slide into place.</h1><p class="sub">Arrange the numbers from 1 to 15. Tap a tile beside the empty space.</p>
+  <section class="stats">
+    <div class="stat"><small>LEVEL</small><b id="level">1</b></div>
+    <div class="stat"><small>MOVES</small><b id="moves">0</b></div>
+    <div class="stat"><small>BEST</small><b id="best">—</b></div>
+  </section>
+  <section class="board-wrap"><div class="board" id="board" aria-label="Sliding number puzzle"></div></section>
+  <div class="message" id="message" aria-live="polite">Good luck! You’ve got this.</div>
+  <div class="controls"><button class="btn secondary" id="new">New game</button><button class="btn" id="hint">Show hint</button></div>
+  <p class="hint">Tip: Build the top row first, then work down.</p>
+  <div class="ad">ADVERTISEMENT SPACE · AdMob can be integrated after account setup</div>
+</main>
+<div class="overlay" id="overlay"><div class="modal"><h2>🎉 Puzzle solved!</h2><p id="result">Great work!</p><button class="btn" id="next">Next level</button></div></div>
+<script>
+const boardEl=document.getElementById('board'),movesEl=document.getElementById('moves'),levelEl=document.getElementById('level'),bestEl=document.getElementById('best'),msg=document.getElementById('message'),overlay=document.getElementById('overlay'),result=document.getElementById('result');
+let tiles=[],moves=0,level=1,best=Number(localStorage.getItem('pm-best')||0),locked=false;
+bestEl.textContent=best||'—';
+function solved(a=tiles){return a.slice(0,15).every((v,i)=>v===i+1)&&a[15]===0}
+function neighbors(i){let r=Math.floor(i/4),c=i%4,out=[];if(r>0)out.push(i-4);if(r<3)out.push(i+4);if(c>0)out.push(i-1);if(c<3)out.push(i+1);return out}
+function render(){boardEl.innerHTML='';tiles.forEach((v,i)=>{let b=document.createElement('button');b.className='tile'+(!v?' empty':'')+(v===i+1?' correct':'');b.textContent=v||'';b.setAttribute('aria-label',v?`Move tile ${v}`:'Empty space');b.disabled=!v||locked;b.addEventListener('click',()=>move(i));boardEl.appendChild(b)});movesEl.textContent=moves;levelEl.textContent=level}
+function move(i){if(locked)return;let z=tiles.indexOf(0);if(!neighbors(z).includes(i))return;[tiles[z],tiles[i]]=[tiles[i],tiles[z]];moves++;render();if(solved())win()}
+function shuffle(){tiles=[...Array(15)].map((_,i)=>i+1).concat(0);let prev=-1;for(let n=0;n<250+level*30;n++){let z=tiles.indexOf(0),opts=neighbors(z).filter(x=>x!==prev);let pick=opts[Math.floor(Math.random()*opts.length)];[tiles[z],tiles[pick]]=[tiles[pick],tiles[z]];prev=z}if(solved())shuffle()}
+function newGame(){locked=false;overlay.style.display='none';moves=0;msg.textContent='Good luck! You’ve got this.';shuffle();render()}
+function win(){locked=true;if(!best||moves<best){best=moves;localStorage.setItem('pm-best',best);bestEl.textContent=best}result.textContent=`Level ${level} completed in ${moves} moves.`;overlay.style.display='flex';msg.textContent='Perfectly solved!'}
+document.getElementById('new').onclick=newGame;
+document.getElementById('hint').onclick=()=>{let z=tiles.indexOf(0),opts=neighbors(z);let target=opts.find(i=>tiles[i]===Math.min(...tiles.filter(Boolean)));msg.textContent=target===undefined?'Try completing a row at a time.':`Hint: try moving tile ${tiles[target]}.`;};
+document.getElementById('next').onclick=()=>{level++;newGame()};
+document.addEventListener('keydown',e=>{let z=tiles.indexOf(0),map={'ArrowUp':z+4,'ArrowDown':z-4,'ArrowLeft':z+1,'ArrowRight':z-1};if(map[e.key]!==undefined){e.preventDefault();move(map[e.key])}});
+newGame();
+</script>
+</body></html>
